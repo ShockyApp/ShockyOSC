@@ -1,0 +1,19 @@
+# A contact receiver for each shocker. {name} is the shocker's name from Setup, e.g. Shocky/Shock/leftleg
+[[triggers]]
+name = "Touch"
+param = "Shocky/Shock/{name}"
+after_ms = 500
+action = "shock"
+cooldown_ms = 5000
+# Radials in the avatar menu, shared by every shocker. Without them, the defaults are used
+intensity.min = { param = "Shocky/MinPower", type = "float", scale = 100, default = 10 }
+intensity.max = { param = "Shocky/MaxPower", type = "float", scale = 100, default = 25 }
+duration_ms = { param = "Shocky/Duration", type = "float", scale = 10000, default = 1000 }
+
+[[outputs]]
+param = "Shocky/Cooldown/{name}"
+source = "cooldown"
+
+[[outputs]]
+param = "Shocky/Active/{name}"
+source = "active"
