@@ -32,13 +32,49 @@ impl Named for Response {
     }
 }
 
+pub fn primary(label: &'static str) -> egui::Button<'static> {
+    egui::Button::new(RichText::new(label).color(super::DEEP)).fill(ACCENT)
+}
+
+pub fn heading(ui: &mut Ui, title: &str) {
+    let size = if ui.available_width() <= 680.0 { 19.0 } else { 21.0 };
+    ui.heading(RichText::new(title).size(size).strong());
+}
+
+pub fn delete(ui: &mut Ui, kind: &str, name: &str) -> bool {
+    let id = ui.make_persistent_id(("delete", kind, name));
+    let opening = ui.button(RichText::new("Delete…").color(super::ERROR)).clicked();
+    if !opening && !ui.data(|d| d.get_temp::<bool>(id).unwrap_or_default()) {
+        return false;
+    }
+    let mut confirmed = false;
+    let mut cancel = ui.input(|i| i.key_pressed(egui::Key::Escape));
+    ui.vertical(|ui| {
+        let name = if name.is_empty() { "Unnamed" } else { name };
+        ui.label(format!("Remove {kind} “{name}”? This cannot be undone."));
+        ui.horizontal(|ui| {
+            let button = ui.button("Cancel");
+            if opening {
+                button.request_focus();
+            }
+            cancel |= button.clicked();
+            confirmed = ui.button(RichText::new("Remove").color(super::ERROR)).clicked();
+        });
+    });
+    ui.data_mut(|d| d.insert_temp(id, !cancel && !confirmed));
+    confirmed && !cancel
+}
+
 pub fn dim(ui: &mut Ui, text: impl Into<String>) -> Response {
     ui.label(RichText::new(text).small().color(MUTED))
 }
 
 pub fn card<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
-    let frame =
-        egui::Frame::new().fill(CARD).stroke(Stroke::new(1.0, LINE)).corner_radius(8).inner_margin(Margin::same(14));
+    let frame = egui::Frame::new()
+        .fill(CARD)
+        .stroke(Stroke::new(1.0, LINE))
+        .corner_radius(9)
+        .inner_margin(Margin::symmetric(12, 10));
     let shown = frame.show(ui, |ui| {
         ui.set_width(ui.available_width());
         add(ui)
@@ -64,7 +100,7 @@ pub fn dot(ui: &mut Ui, on: bool, text: &str) -> Response {
         ui.spacing_mut().item_spacing.x = 6.0;
         let (rect, _) = ui.allocate_exact_size(vec2(10.0, 10.0), Sense::hover());
         if on {
-            ui.painter().circle_filled(rect.center(), 4.5, OK);
+            ui.painter().circle_filled(rect.center(), 4.0, OK);
         } else {
             ui.painter().circle_stroke(rect.center(), 4.0, Stroke::new(1.5, MUTED));
         }
@@ -157,7 +193,7 @@ pub fn param(
             }
             return;
         };
-        ui.colored_label(ACCENT, "Now touch it, or press it in your avatar menu");
+        ui.colored_label(MUTED, "Now touch it, or press it in your avatar menu");
         let mut hits = core.with(|e, _| {
             let moved = e
                 .params

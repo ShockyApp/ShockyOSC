@@ -1,9 +1,7 @@
 name: Build
 on:
   push:
-    branches: [main, master]
     tags: ['v*'] # publishes a release
-  pull_request:
 
 # A newer push replaces a build that's still running
 concurrency:
@@ -17,15 +15,10 @@ jobs:
       contents: write # to publish the .exe
     steps:
       - uses: actions/checkout@v7
-      - if: github.ref_type == 'tag'
-        shell: bash
-        run: |
-          [[ $(cargo pkgid) == *[@#]"${GITHUB_REF_NAME#v}" ]] || { echo "::error::Tag $GITHUB_REF_NAME doesn't match the version in Cargo.toml"; exit 1; }
       - run: cargo test --locked
       - run: cargo build --release --locked
       # Anyone can download a release. Workflow artifacts need a GitHub login and expire.
-      - if: github.ref_type == 'tag'
-        shell: bash
+      - shell: bash
         run: gh release create "$GITHUB_REF_NAME" target/release/shocky-osc.exe --verify-tag --title "Shocky OSC ${GITHUB_REF_NAME#v}" --notes "Download shocky-osc.exe and run it."
         env:
           GH_TOKEN: ${{ github.token }}

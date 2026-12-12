@@ -1,6 +1,6 @@
 //! Setup: connection, limits, shocker names and ports.
 use super::widgets::{Named, card, dim, length};
-use super::{ACCENT, App};
+use super::{App, ERROR};
 use crate::config::MAX_INTENSITY;
 use crate::hub::{Login, server_url};
 use crate::rules::ALL;
@@ -10,9 +10,10 @@ impl App {
     pub(super) fn setup_page(&mut self, ui: &mut Ui) {
         let (hub, status) = self.core.with(|e, _| (e.hub.clone(), e.hub_status.clone()));
 
+        super::widgets::heading(ui, "Setup");
         card(ui, |ui| {
             title(ui, "1. Connect to Shocky");
-            Grid::new("login").num_columns(2).spacing([16.0, 10.0]).show(ui, |ui| {
+            Grid::new("login").num_columns(2).spacing([12.0, 6.0]).show(ui, |ui| {
                 ui.label("Server");
                 let server = TextEdit::singleline(&mut self.draft.server).hint_text("shocky.app");
                 ui.add(server.desired_width(300.0)).named("Server");
@@ -30,7 +31,7 @@ impl App {
             });
             dim(ui, "On the website, open the API tab and make a key with the read and control permissions.");
             ui.horizontal(|ui| {
-                let button = egui::Button::new(if hub.is_some() { "Reconnect" } else { "Connect" });
+                let button = super::widgets::primary(if hub.is_some() { "Reconnect" } else { "Connect" });
                 if ui.add_enabled(!self.draft.server.trim().is_empty(), button).clicked() {
                     self.draft = Login { server: server_url(&self.draft.server), key: self.draft.key.trim().into() };
                     (self.cfg.server, self.cfg.api_key) = (self.draft.server.clone(), self.draft.key.clone());
@@ -39,7 +40,7 @@ impl App {
                 ui.label(status);
             });
             if self.draft.server.trim().starts_with("http://") {
-                ui.colored_label(ACCENT, "http:// sends your key unencrypted. Only use it on your own network.");
+                ui.colored_label(ERROR, "http:// sends your key unencrypted. Only use it on your own network.");
             }
             if hub.as_ref().is_some_and(|h| !h.listening) {
                 dim(ui, "This key can't read, so shocks from other people won't show on your avatar.");
@@ -49,7 +50,7 @@ impl App {
         card(ui, |ui| {
             title(ui, "2. Set your limits");
             dim(ui, "Nothing this app sends can go over these, whatever the game asks for.");
-            Grid::new("limits").num_columns(2).spacing([16.0, 10.0]).show(ui, |ui| {
+            Grid::new("limits").num_columns(2).spacing([12.0, 6.0]).show(ui, |ui| {
                 ui.label("Max intensity");
                 ui.add(Slider::new(&mut self.cfg.max_intensity, 1..=MAX_INTENSITY).suffix("%")).named("Max intensity");
                 ui.end_row();
@@ -70,7 +71,7 @@ impl App {
             if shockers.is_empty() {
                 dim(ui, "Connect to see your shockers.");
             }
-            Grid::new("names").num_columns(2).spacing([16.0, 10.0]).show(ui, |ui| {
+            Grid::new("names").num_columns(2).spacing([12.0, 6.0]).show(ui, |ui| {
                 for s in shockers {
                     ui.label(if s.online { s.name.clone() } else { format!("{} (offline)", s.name) });
                     let name = self.cfg.names.entry(s.id).or_default();
@@ -88,12 +89,12 @@ impl App {
                 }
             });
             if self.cfg.names.values().any(|n| n.split(',').any(|n| n.trim() == ALL)) {
-                ui.colored_label(ACCENT, "\"all\" can't be used as a name.");
+                ui.colored_label(ERROR, "\"all\" can't be used as a name.");
             }
         });
 
         ui.collapsing("VRChat connection", |ui| {
-            Grid::new("ports").num_columns(2).spacing([16.0, 10.0]).show(ui, |ui| {
+            Grid::new("ports").num_columns(2).spacing([12.0, 6.0]).show(ui, |ui| {
                 ui.label("Find VRChat");
                 let mut auto = self.cfg.listen_port == 0;
                 if ui.checkbox(&mut auto, "Automatically").changed() {

@@ -12,7 +12,7 @@ fn window(name: &str) -> Harness<'static, App> {
     let rules = Rules::parse(TOUCH).unwrap();
     let core = Arc::new(Core::new(Engine::new(cfg.clone(), rules.clone())).0);
     let hello = r#"{"username": "sam", "listening": true, "scopes": ["read", "control"],
-        "shockers": [{"id": 1, "name": "Left collar", "device_id": 1, "online": true}],
+        "shockers": [{"id": 1, "name": "Left leg", "device_id": 1, "online": true}],
         "limits": {"types": ["shock", "vibrate", "beep"], "max_intensity": 60, "max_duration_ms": 10000}}"#;
     core.with(|e, now| e.hub_event(HubEvent::Up(serde_json::from_str(hello).unwrap()), now));
     let login = watch::channel(Login { server: String::new(), key: String::new() }).0;
@@ -50,7 +50,7 @@ fn latency_shows_while_connected() {
     event(&mut h, HubEvent::Routes([(1, Route { local: false, ms: 12345 })].into()));
     assert!(h.get_by_label("VRChat").rect().right() < h.get_by_label("Stop").rect().left(), "the bar fits");
     click(&mut h, "Setup");
-    assert!(h.get_by_label("Left collar on your avatar").rect().width() >= 240.0);
+    assert!(h.get_by_label("Left leg on your avatar").rect().width() >= 240.0);
     assert!(h.get_all_by_label("Cloud · 12345 ms").all(|l| l.rect().right() < 600.0));
     event(&mut h, HubEvent::Device { id: 1, online: false });
     assert!(h.query_by_label("Cloud · 12345 ms").is_none());
@@ -106,8 +106,8 @@ fn naming_a_shocker_and_no_connect_without_a_server() {
     let mut h = window("setup");
     h.state_mut().cfg.names.clear();
     click(&mut h, "Setup");
-    click(&mut h, "Left collar on your avatar");
-    h.get_by_label("Left collar on your avatar").type_text("tail");
+    click(&mut h, "Left leg on your avatar");
+    h.get_by_label("Left leg on your avatar").type_text("tail");
     h.run();
     assert_eq!(h.state().cfg.names[&1], "tail");
 
@@ -137,4 +137,17 @@ fn imported_triggers_start_off() {
     h.run();
     let t = &h.state().rules.triggers;
     assert_eq!((t.len(), t[0].enabled, t[1].enabled), (2, true, false));
+}
+
+#[test]
+fn deleting_a_trigger_requires_confirmation() {
+    let mut h = window("confirm");
+    click(&mut h, "Delete…");
+    h.key_press(egui::Key::Escape);
+    h.run();
+    assert!(h.query_by_label("Remove").is_none());
+    assert_eq!(h.state().rules.triggers.len(), 1);
+    click(&mut h, "Delete…");
+    click(&mut h, "Remove");
+    assert!(h.state().rules.triggers.is_empty());
 }

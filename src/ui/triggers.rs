@@ -1,5 +1,5 @@
 //! The main page: triggers, feedback and what happened recently.
-use super::widgets::{self, Named, card, choose, dim, param, row, seconds};
+use super::widgets::{self, Named, card, choose, param, row, seconds};
 use super::{App, MUTED};
 use crate::rules::{ALL, Action, Amount, Controls, Num, Range, Rules, TOUCH, Trigger, When};
 use eframe::egui::{Align, CollapsingHeader, Grid, Label, Layout, RichText, TextEdit, Ui};
@@ -11,19 +11,52 @@ const WHENS: &[(When, &str)] =
 
 impl App {
     pub(super) fn triggers_page(&mut self, ui: &mut Ui) {
+        let mut added = false;
+        ui.horizontal(|ui| {
+            widgets::heading(ui, "Triggers");
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                if ui.add(widgets::primary("Add trigger")).clicked() {
+                    added = true;
+                    self.detect = None;
+                    self.rules.triggers.push(Trigger {
+                        name: "New trigger".into(),
+                        enabled: true,
+                        param: String::new(),
+                        when: When::Press,
+                        after_ms: 0,
+                        grace_ms: Default::default(),
+                        threshold: Default::default(),
+                        action: Action::Vibrate,
+                        shockers: ALL.into(),
+                        intensity: Amount::One(Num::Fixed(10)),
+                        duration_ms: Amount::One(Num::Fixed(1000)),
+                        cooldown_ms: 3000,
+                    });
+                    (self.open_trigger, self.details) = (Some(self.rules.triggers.len() - 1), true);
+                }
+            });
+        });
         let (mut remove, mut test) = (None, None);
         if self.cfg.all_names().is_empty() && self.rules.triggers.iter().any(Trigger::per_name) {
             ui.label("To start, connect and name your shockers under Setup.");
         }
         for (i, t) in self.rules.triggers.iter_mut().enumerate() {
             let open = self.open_trigger == Some(i);
+            if added && open {
+                ui.scroll_to_cursor(Some(Align::TOP));
+            }
             card(ui, |ui| {
                 ui.horizontal(|ui| {
                     ui.checkbox(&mut t.enabled, "").on_hover_text("On or off").named(&format!("{} on", t.name));
-                    ui.label(RichText::new(if t.name.is_empty() { "Unnamed" } else { &t.name }).strong());
-                    if !open {
-                        ui.label(RichText::new(summary(t)).color(MUTED));
-                    }
+                    ui.vertical(|ui| {
+                        ui.set_width((ui.available_width() - 80.0).max(1.0));
+                        ui.label(
+                            RichText::new(if t.name.is_empty() { "Unnamed" } else { &t.name }).size(15.0).strong(),
+                        );
+                        if !open {
+                            ui.label(RichText::new(summary(t)).color(MUTED));
+                        }
+                    });
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         if ui.button(if open { "Close" } else { "Edit" }).clicked() {
                             self.open_trigger = if open { None } else { Some(i) };
@@ -78,31 +111,14 @@ impl App {
                         if t.action != Action::Stop && ui.button("Test with vibrate").on_hover_text(tip).clicked() {
                             test = Some(i);
                         }
-                        if ui.button("Delete").clicked() {
+                        if widgets::delete(ui, "trigger", &t.name) {
                             remove = Some(i);
                         }
                     });
                 });
             });
         }
-        ui.horizontal(|ui| {
-            if ui.button("Add trigger").clicked() {
-                self.rules.triggers.push(Trigger {
-                    name: "New trigger".into(),
-                    enabled: true,
-                    param: String::new(),
-                    when: When::Press,
-                    after_ms: 0,
-                    grace_ms: Default::default(),
-                    threshold: Default::default(),
-                    action: Action::Vibrate,
-                    shockers: ALL.into(),
-                    intensity: Amount::One(Num::Fixed(10)),
-                    duration_ms: Amount::One(Num::Fixed(1000)),
-                    cooldown_ms: 3000,
-                });
-                (self.open_trigger, self.details) = (Some(self.rules.triggers.len() - 1), true);
-            }
+        ui.horizontal_wrapped(|ui| {
             if self.rules.triggers.is_empty()
                 && ui.button("Add Touch").clicked()
                 && let Ok(touch) = Rules::parse(TOUCH)
@@ -140,7 +156,7 @@ impl App {
                     60..3600 => format!("{} min ago", secs / 60),
                     _ => format!("{} h ago", secs / 3600),
                 };
-                dim(ui, ago);
+                ui.label(RichText::new(ago).monospace().color(MUTED));
                 ui.add(Label::new(text).wrap());
                 ui.end_row();
             }
