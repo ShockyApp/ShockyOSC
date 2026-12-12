@@ -138,3 +138,16 @@ fn imported_triggers_start_off() {
     let t = &h.state().rules.triggers;
     assert_eq!((t.len(), t[0].enabled, t[1].enabled), (2, true, false));
 }
+
+#[test]
+fn deleting_a_trigger_requires_confirmation() {
+    let mut h = window("confirm");
+    click(&mut h, "Delete…");
+    h.key_press(egui::Key::Escape);
+    h.run();
+    assert!(h.query_by_label("Remove").is_none());
+    assert_eq!(h.state().rules.triggers.len(), 1);
+    click(&mut h, "Delete…");
+    click(&mut h, "Remove");
+    assert!(h.state().rules.triggers.is_empty());
+}

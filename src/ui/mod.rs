@@ -20,17 +20,17 @@ use tokio::sync::watch;
 use widgets::{Detect, dim, dot};
 
 // Same palette as the Shocky website
-const DEEP: Color32 = Color32::from_rgb(15, 15, 16);
-const BG: Color32 = Color32::from_rgb(20, 20, 21);
-const CARD: Color32 = Color32::from_rgb(25, 25, 27);
-const RAISED: Color32 = Color32::from_rgb(35, 35, 37);
-const HOVER: Color32 = Color32::from_rgb(48, 48, 51);
-const LINE: Color32 = Color32::from_rgb(52, 52, 55);
-const TEXT: Color32 = Color32::from_rgb(237, 237, 237);
-const MUTED: Color32 = Color32::from_rgb(150, 150, 156);
-const ACCENT: Color32 = Color32::from_rgb(240, 168, 60);
-const OK: Color32 = Color32::from_rgb(76, 195, 138);
-const ERROR: Color32 = Color32::from_rgb(240, 120, 120);
+const DEEP: Color32 = Color32::from_rgb(18, 19, 23);
+const BG: Color32 = Color32::from_rgb(16, 17, 20);
+const CARD: Color32 = Color32::from_rgb(27, 29, 34);
+const RAISED: Color32 = Color32::from_rgb(41, 43, 50);
+const HOVER: Color32 = Color32::from_rgb(42, 42, 45);
+const LINE: Color32 = Color32::from_rgb(52, 54, 61);
+const TEXT: Color32 = Color32::from_rgb(245, 245, 246);
+const MUTED: Color32 = Color32::from_rgb(173, 177, 188);
+const ACCENT: Color32 = Color32::from_rgb(255, 185, 79);
+const OK: Color32 = Color32::from_rgb(105, 223, 172);
+const ERROR: Color32 = Color32::from_rgb(255, 146, 150);
 
 #[derive(Clone, Copy, PartialEq)]
 enum Page {
@@ -112,9 +112,9 @@ impl App {
 
     fn draw(&mut self, ui: &mut egui::Ui) {
         self.file_picked();
-        let bar = egui::Frame::new().fill(CARD).inner_margin(Margin::symmetric(16, 12));
+        let bar = egui::Frame::new().fill(CARD).inner_margin(Margin::symmetric(12, 7));
         egui::Panel::top("bar").frame(bar).show(ui, |ui| self.bar(ui));
-        let body = egui::Frame::new().fill(BG).inner_margin(Margin::symmetric(20, 16));
+        let body = egui::Frame::new().fill(BG).inner_margin(Margin::symmetric(12, 10));
         egui::CentralPanel::default().frame(body).show(ui, |ui| {
             if let Some(e) = self.error.clone() {
                 ui.horizontal_wrapped(|ui| {
@@ -126,7 +126,7 @@ impl App {
                 ui.add_space(8.0);
             }
             egui::ScrollArea::vertical().id_salt(self.page as u8).auto_shrink(false).show(ui, |ui| {
-                ui.set_max_width(ui.available_width().min(640.0));
+                ui.set_max_width(ui.available_width().min(992.0));
                 match self.page {
                     Page::Triggers => self.triggers_page(ui),
                     Page::Setup => self.setup_page(ui),
@@ -144,11 +144,16 @@ impl App {
         });
         ui.horizontal(|ui| {
             for (page, name) in [(Page::Triggers, "Triggers"), (Page::Setup, "Setup")] {
-                if ui.add(Button::selectable(self.page == page, name).min_size(vec2(0.0, 32.0))).clicked() {
+                let tab = if self.page == page {
+                    Button::new(RichText::new(name).color(ACCENT).strong()).fill(RAISED)
+                } else {
+                    Button::new(RichText::new(name).color(MUTED)).frame(false)
+                };
+                if ui.add(tab).clicked() {
                     (self.page, self.detect) = (page, None);
                 }
             }
-            ui.add_space(16.0);
+            ui.add_space(4.0);
             dot(ui, hub_ok, "Shocky").on_hover_text(status);
             if let Some(r) = route {
                 let how = if r.local { "Straight to your ESP32" } else { "Through the server to your ESP32" };
@@ -161,8 +166,8 @@ impl App {
             };
             dot(ui, osc.is_some_and(|s| s < 60), "VRChat").on_hover_text(tip);
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                let stop = Button::new(RichText::new("Stop").size(16.0).strong().color(DEEP)).fill(TEXT);
-                if ui.add(stop.min_size(vec2(96.0, 36.0))).on_hover_text("Stop every shocker now").clicked() {
+                let stop = Button::new(RichText::new("Stop").size(15.0).strong().color(DEEP)).fill(TEXT);
+                if ui.add(stop.min_size(vec2(84.0, 32.0))).on_hover_text("Stop every shocker now").clicked() {
                     self.core.with(|e, now| e.stop_all(now));
                 }
             });
@@ -209,20 +214,21 @@ fn theme(ctx: &egui::Context) {
     }
     ctx.set_theme(egui::Theme::Dark);
     ctx.all_styles_mut(|s| {
-        for (style, size) in [(TextStyle::Body, 14.0), (TextStyle::Button, 14.0), (TextStyle::Small, 12.5)] {
+        for (style, size) in [(TextStyle::Body, 14.0), (TextStyle::Button, 14.0), (TextStyle::Small, 13.0)] {
             s.text_styles.insert(style, FontId::proportional(size));
         }
         s.text_styles.insert(TextStyle::Heading, FontId::proportional(20.0));
-        s.spacing.item_spacing = vec2(8.0, 8.0);
-        s.spacing.button_padding = vec2(10.0, 5.0);
-        s.spacing.interact_size.y = 28.0;
+        s.text_styles.insert(TextStyle::Monospace, FontId::monospace(12.0));
+        s.spacing.item_spacing = vec2(8.0, 6.0);
+        s.spacing.button_padding = vec2(9.0, 4.0);
+        s.spacing.interact_size.y = 26.0;
         s.spacing.slider_width = 200.0;
         s.spacing.icon_width = 18.0;
         let v = &mut s.visuals;
         (v.panel_fill, v.window_fill, v.extreme_bg_color, v.faint_bg_color) = (BG, CARD, DEEP, CARD);
         v.window_stroke = Stroke::new(1.0, LINE);
         v.weak_text_color = Some(MUTED);
-        v.hyperlink_color = ACCENT;
+        v.hyperlink_color = TEXT;
         v.error_fg_color = ERROR;
         v.slider_trailing_fill = true;
         v.selection.bg_fill = ACCENT.gamma_multiply(0.35);
@@ -237,7 +243,7 @@ fn theme(ctx: &egui::Context) {
             state.corner_radius = CornerRadius::same(6);
             state.expansion = 0.0;
         }
-        w.hovered.bg_stroke.color = MUTED;
+        w.hovered.bg_stroke.color = Color32::from_rgb(82, 86, 96);
         w.active.bg_stroke.color = ACCENT; // also the keyboard focus ring
         w.noninteractive.fg_stroke.color = TEXT;
         w.noninteractive.bg_stroke.color = LINE;

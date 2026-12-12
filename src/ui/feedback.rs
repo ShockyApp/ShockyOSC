@@ -34,7 +34,7 @@ impl App {
                 });
                 row(ui, "As", |ui| {
                     choose(ui, "Type", &mut o.kind, widgets::KINDS);
-                    if ui.button("Delete").clicked() {
+                    if widgets::delete(ui, "feedback parameter", &o.param) {
                         remove = Some(i);
                     }
                 });
